@@ -1,5 +1,6 @@
 import { handler, isRecord, ok, readJson, requireUserId, HttpError } from "@/lib/server/http";
 import { checkRateLimit, extractInvoiceDraft } from "@/lib/server/ai";
+import { consumeAiQuota, refundAiQuota } from "@/lib/server/billing";
 import { getProfile } from "@/lib/server/business-profile";
 import { MAX_PROMPT_CHARS } from "@/lib/constants";
 import { todayString } from "@/lib/utils/format";
@@ -18,9 +19,18 @@ export const POST = handler(async (request) => {
   }
 
   checkRateLimit(ownerId);
+  // Counted before calling OpenAI (so parallel requests can't overspend), refunded on failure.
+  await consumeAiQuota(ownerId);
 
   const today = todayString();
-  const [draft, profile] = await Promise.all([extractInvoiceDraft(prompt, today), getProfile(ownerId)]);
+  let draft: Awaited<ReturnType<typeof extractInvoiceDraft>>;
+  let profile: Awaited<ReturnType<typeof getProfile>>;
+  try {
+    [draft, profile] = await Promise.all([extractInvoiceDraft(prompt, today), getProfile(ownerId)]);
+  } catch (err) {
+    await refundAiQuota(ownerId).catch(() => undefined);
+    throw err;
+  }
 
   const result: InvoiceDraft = {
     invoiceNumber: "",

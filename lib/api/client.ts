@@ -4,7 +4,9 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
-    public readonly errors: ApiFieldError[] = []
+    public readonly errors: ApiFieldError[] = [],
+    /** Machine-readable reason from the server, e.g. "PLAN_LIMIT". */
+    public readonly code?: string
   ) {
     super(message);
     this.name = "ApiError";
@@ -51,9 +53,15 @@ export async function apiFetch<T>(path: string, { body, headers, ...init }: Requ
     const message =
       (payload && !payload.success && payload.message) || `Request failed (${response.status})`;
     const errors = payload && !payload.success ? payload.errors : undefined;
-    throw new ApiError(message, response.status, errors);
+    const code = payload && !payload.success ? payload.code : undefined;
+    throw new ApiError(message, response.status, errors, code);
   }
   return payload.data;
+}
+
+/** True when the server refused because the user's plan limit is reached. */
+export function isPlanLimitError(err: unknown): err is ApiError {
+  return err instanceof ApiError && err.code === "PLAN_LIMIT";
 }
 
 export function errorMessage(err: unknown, fallback = "Something went wrong."): string {

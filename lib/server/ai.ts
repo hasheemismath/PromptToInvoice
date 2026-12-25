@@ -56,7 +56,6 @@ function getConfig(): { openai: OpenAI; model: string } {
 /** Calls OpenAI and returns the parsed invoice draft. */
 export async function extractInvoiceDraft(promptText: string, today: string): Promise<AiInvoiceDraft> {
   const { openai, model } = getConfig();
-  console.log({instructions, model, promptText})
   try {
     const response = await openai.responses.parse({
       model,
@@ -64,7 +63,6 @@ export async function extractInvoiceDraft(promptText: string, today: string): Pr
       input: promptText,
       text: { format: zodTextFormat(aiInvoiceSchema, "invoice_draft") },
     });
-    console.log({response})
     if (!response.output_parsed) {
       throw new HttpError(502, "The AI could not produce an invoice from that text. Try adding more detail.");
     }

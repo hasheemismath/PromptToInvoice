@@ -11,6 +11,8 @@ export interface ApiFieldError {
 export interface ApiFailure {
   success: false;
   message: string;
+  /** Machine-readable reason, e.g. "PLAN_LIMIT". */
+  code?: string;
   errors?: ApiFieldError[];
 }
 

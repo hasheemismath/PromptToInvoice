@@ -6,9 +6,11 @@ import { usePathname } from "next/navigation";
 import { UserButton, useUser } from "@clerk/nextjs";
 import { ChevronsLeft, ChevronsRight, Menu, Plus, X } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { appNav, type NavItem } from "@/config/site";
+import { useBilling } from "@/lib/hooks/use-billing";
 import { usePersistentFlag } from "@/lib/hooks/use-local-storage";
 import { cn } from "@/lib/utils/cn";
 
@@ -53,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = usePersistentFlag("sidebar_collapsed");
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user } = useUser();
+  const { data: billing } = useBilling();
   const firstName = user?.firstName || user?.fullName?.split(" ")[0];
 
   return (
@@ -132,6 +135,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden xs:inline">Create invoice</span>
             <span className="xs:hidden">Create</span>
           </LinkButton>
+          {billing && (
+            <Link href="/app/billing" className="hidden sm:inline-flex" title="Plan and billing">
+              <Badge tone={billing.plan === "pro" ? "primary" : "neutral"}>
+                {billing.plan === "pro" ? "Pro" : "Free plan"}
+              </Badge>
+            </Link>
+          )}
           <UserButton />
         </header>
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>

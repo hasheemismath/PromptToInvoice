@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -71,14 +72,24 @@ export function Pricing() {
                     </li>
                   ))}
                 </ul>
-                <LinkButton
-                  href={plan.href}
-                  variant={plan.highlighted ? "gradient" : "secondary"}
-                  fullWidth
-                  className="mt-8"
-                >
-                  {plan.cta}
-                </LinkButton>
+                {plan.href === null ? (
+                  <Button variant="secondary" fullWidth disabled className="mt-8">
+                    {plan.cta}
+                  </Button>
+                ) : (
+                  <LinkButton
+                    href={
+                      plan.href === "upgrade"
+                        ? `/app/billing?upgrade=${billing === "annual" ? "year" : "month"}`
+                        : plan.href
+                    }
+                    variant={plan.highlighted ? "gradient" : "secondary"}
+                    fullWidth
+                    className="mt-8"
+                  >
+                    {plan.cta}
+                  </LinkButton>
+                )}
               </Card>
             );
           })}

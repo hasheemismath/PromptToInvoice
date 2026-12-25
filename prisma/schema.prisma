@@ -78,6 +78,46 @@ model Invoice {
   @@index([ownerId, createdAt])
 }
 
+enum Plan {
+  free
+  pro
+}
+
+// Stripe billing state per user. A user without a row is on the Free plan.
+// Written only from Stripe's verified state (webhooks or server-side API reads).
+model BillingAccount {
+  id                   String    @id @default(cuid())
+  ownerId              String    @unique
+  stripeCustomerId     String    @unique
+  stripeSubscriptionId String?   @unique
+  stripePriceId        String?
+  plan                 Plan      @default(free)
+  status               String    @default("none") // Stripe subscription status
+  currentPeriodEnd     DateTime?
+  cancelAt             DateTime? // set when the subscription is scheduled to end
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+// Monthly usage per user ("YYYY-MM", UTC). Kept separately from invoices so
+// deleting invoices doesn't free up quota.
+model UsageCounter {
+  ownerId         String
+  period          String   @db.VarChar(7)
+  invoicesCreated Int      @default(0)
+  aiGenerations   Int      @default(0)
+  updatedAt       DateTime @updatedAt
+
+  @@id([ownerId, period])
+}
+
+// Stripe webhook events already applied, so redeliveries are skipped.
+model StripeEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}
+
 model InvoiceItem {
   id          String  @id @default(cuid())
   invoiceId   String

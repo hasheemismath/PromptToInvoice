@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { Sparkles, Wand2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
 import { generateInvoiceDraft } from "@/lib/api/ai";
-import { errorMessage } from "@/lib/api/client";
+import { errorMessage, isPlanLimitError } from "@/lib/api/client";
 import { MAX_PROMPT_CHARS } from "@/lib/constants";
 import { setPendingDraft } from "@/lib/invoices/draft-handoff";
 import { emptyItem } from "@/lib/invoices/defaults";
@@ -29,6 +30,7 @@ export function AiInvoiceModal({ open, onClose }: AiInvoiceModalProps) {
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
 
   const trimmed = prompt.trim();
   const tooLong = prompt.length > MAX_PROMPT_CHARS;
@@ -37,6 +39,7 @@ export function AiInvoiceModal({ open, onClose }: AiInvoiceModalProps) {
     if (!trimmed || tooLong) return;
     setLoading(true);
     setError(null);
+    setLimitReached(false);
     try {
       const draft = await generateInvoiceDraft(trimmed);
       if (draft.items.length === 0) {
@@ -47,6 +50,7 @@ export function AiInvoiceModal({ open, onClose }: AiInvoiceModalProps) {
       setPrompt("");
       router.push("/app/invoices/new?source=ai");
     } catch (err) {
+      setLimitReached(isPlanLimitError(err));
       setError(errorMessage(err, "AI generation failed."));
     } finally {
       setLoading(false);
@@ -118,7 +122,22 @@ export function AiInvoiceModal({ open, onClose }: AiInvoiceModalProps) {
           </div>
         </div>
 
-        {error && <Alert tone="danger">{error}</Alert>}
+        {error &&
+          (limitReached ? (
+            <Alert
+              tone="warning"
+              title="Monthly AI limit reached"
+              action={
+                <LinkButton href="/app/billing" size="sm" variant="gradient" onClick={onClose}>
+                  See plans
+                </LinkButton>
+              }
+            >
+              {error} You can still create invoices by hand.
+            </Alert>
+          ) : (
+            <Alert tone="danger">{error}</Alert>
+          ))}
       </div>
     </Modal>
   );

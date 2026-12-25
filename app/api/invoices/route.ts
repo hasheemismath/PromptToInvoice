@@ -8,6 +8,7 @@ import {
   serializeInvoice,
   toDate,
 } from "@/lib/server/invoices";
+import { consumeInvoiceQuota } from "@/lib/server/billing";
 import { isInvoiceStatus } from "@/lib/constants";
 import { computeTotals, round2 } from "@/lib/utils/invoice-math";
 import { todayString } from "@/lib/utils/format";
@@ -97,13 +98,17 @@ export const POST = handler(async (request) => {
     items: { create: items },
   } satisfies Omit<Prisma.InvoiceUncheckedCreateInput, "invoiceNumber">;
 
-  // Retry with a fresh number if an auto-generated one collides.
+  // Retry with a fresh number if an auto-generated one collides. Each attempt is
+  // its own transaction, so the plan quota is only used when the invoice is saved.
   for (let attempt = 0; attempt < 5; attempt++) {
     const invoiceNumber = requestedNumber ?? generateInvoiceNumber();
     try {
-      const created = await db.invoice.create({
-        data: { ...data, invoiceNumber },
-        include: { items: true },
+      const created = await db.$transaction(async (tx) => {
+        await consumeInvoiceQuota(tx, ownerId);
+        return tx.invoice.create({
+          data: { ...data, invoiceNumber },
+          include: { items: true },
+        });
       });
       return ok(serializeInvoice(created), 201);
     } catch (err) {

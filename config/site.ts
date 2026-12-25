@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Building2,
+  CreditCard,
   FilePlus2,
   FileText,
   Globe2,
@@ -10,6 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { ANNUAL_DISCOUNT, PLAN_LIMITS, PLAN_NAMES, PRO_PRICE_USD } from "@/config/plans";
 
 /** App-wide copy and navigation. Edit here instead of inside components. */
 export const siteConfig = {
@@ -38,6 +40,7 @@ export const appNav: NavItem[] = [
   { label: "Invoices", href: "/app/invoices", icon: FileText, match: ["/app/invoices/"] },
   { label: "Create Invoice", href: "/app/invoices/new", icon: FilePlus2 },
   { label: "Business Profile", href: "/app/business", icon: Building2 },
+  { label: "Billing", href: "/app/billing", icon: CreditCard },
 ];
 
 export interface Feature {
@@ -88,27 +91,39 @@ export interface PricingPlan {
   monthlyPrice: number | null;
   features: string[];
   cta: string;
-  href: string;
+  /**
+   * Where the button goes. "upgrade" sends the visitor to /app/billing with the
+   * chosen interval (via sign-in if needed). null = not available yet.
+   */
+  href: string | "upgrade" | null;
   highlighted?: boolean;
 }
 
-/** Plans from the product handoff document. */
+const free = PLAN_LIMITS.free;
+const pro = PLAN_LIMITS.pro;
+
+/** Plans from the product doc. Only Starter and Professional are sold today. */
 export const pricingPlans: PricingPlan[] = [
   {
-    name: "Starter",
+    name: PLAN_NAMES.free,
     audience: "Freelancers & solo founders",
     monthlyPrice: 0,
-    features: ["Up to 5 invoices / month", "1 business profile", "USD & EUR"],
+    features: [
+      `${free.invoicesPerMonth} invoices / month`,
+      `${free.aiPerMonth} AI drafts / month`,
+      "1 business profile",
+      "USD & EUR, dashboard, print & PDF",
+    ],
     cta: "Start free",
     href: "/signup",
   },
   {
-    name: "Professional",
+    name: PLAN_NAMES.pro,
     audience: "Growing small businesses",
-    monthlyPrice: 15,
-    features: ["Unlimited invoices", "AI invoice generation", "Branded templates", "Dashboard analytics"],
+    monthlyPrice: PRO_PRICE_USD.month,
+    features: ["Unlimited invoices", `${pro.aiPerMonth} AI drafts / month`, "Everything in Starter", "Cancel anytime"],
     cta: "Get Professional",
-    href: "/signup",
+    href: "upgrade",
     highlighted: true,
   },
   {
@@ -116,18 +131,17 @@ export const pricingPlans: PricingPlan[] = [
     audience: "Agencies & multi-client teams",
     monthlyPrice: 39,
     features: ["Multiple business profiles", "Team seats", "Priority support", "Advanced reporting"],
-    cta: "Get Business",
-    href: "/signup",
+    cta: "Coming soon",
+    href: null,
   },
   {
     name: "Enterprise",
     audience: "High-volume organizations",
     monthlyPrice: null,
     features: ["API access", "Custom integrations", "SLA", "Dedicated onboarding"],
-    cta: "Contact sales",
-    href: "/signup",
+    cta: "Coming soon",
+    href: null,
   },
 ];
 
-/** Annual billing discount (fraction). */
-export const ANNUAL_DISCOUNT = 0.2;
+export { ANNUAL_DISCOUNT };

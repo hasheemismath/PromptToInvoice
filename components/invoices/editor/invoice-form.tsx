@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, CalendarDays, ListOrdered, PenLine, Save, StickyNote, User } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -15,7 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { ImageUpload } from "@/components/shared/image-upload";
 import { LineItems } from "@/components/invoices/editor/line-items";
 import { PartyFields } from "@/components/invoices/editor/party-fields";
-import { ApiError, errorMessage } from "@/lib/api/client";
+import { ApiError, errorMessage, isPlanLimitError } from "@/lib/api/client";
 import { createInvoice, updateInvoice } from "@/lib/api/invoices";
 import { CURRENCIES, INVOICE_STATUSES, STATUS_LABELS, isInvoiceStatus } from "@/lib/constants";
 import { emptyItem } from "@/lib/invoices/defaults";
@@ -50,6 +52,8 @@ export function InvoiceForm({ initial, invoiceId, fromAi = false }: InvoiceFormP
   const [draft, setDraft] = useState<InvoiceDraft>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
+  /** Set when the plan's monthly invoice limit blocks saving. */
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const isEdit = Boolean(invoiceId);
 
   const totals = useMemo(() => computeTotals(draft.items, draft.taxPercent), [draft.items, draft.taxPercent]);
@@ -79,6 +83,11 @@ export function InvoiceForm({ initial, invoiceId, fromAi = false }: InvoiceFormP
       router.push(`/app/invoices/${saved.id}`);
       router.refresh();
     } catch (err) {
+      if (isPlanLimitError(err)) {
+        setLimitMessage(err.message);
+        setSaving(false);
+        return;
+      }
       if (err instanceof ApiError && err.status === 409) {
         setErrors((e) => ({ ...e, invoiceNumber: "This invoice number is already in use." }));
       }
@@ -116,6 +125,20 @@ export function InvoiceForm({ initial, invoiceId, fromAi = false }: InvoiceFormP
           </>
         }
       />
+
+      {limitMessage && (
+        <Alert
+          tone="warning"
+          title="Monthly invoice limit reached"
+          action={
+            <LinkButton href="/app/billing" size="sm" variant="gradient">
+              See plans
+            </LinkButton>
+          }
+        >
+          {limitMessage} Your draft is still here, so you can save it after upgrading.
+        </Alert>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
