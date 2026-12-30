@@ -27,14 +27,13 @@ interface StatCardProps extends VariantProps<typeof iconVariants> {
 export function StatCard({ label, value, icon, hint, tone, className }: StatCardProps) {
   return (
     <Card className={cn("p-5", className)}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <div className="mt-2 truncate text-2xl font-bold tracking-tight text-foreground">{value}</div>
-          {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
         <span className={iconVariants({ tone })}>{icon}</span>
       </div>
+      {/* Full card width and no truncation, so an amount is never cut off. */}
+      <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{value}</div>
+      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
     </Card>
   );
 }

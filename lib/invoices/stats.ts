@@ -55,9 +55,9 @@ export function summarizeInvoices(invoices: readonly Invoice[]): InvoiceStats {
   return stats;
 }
 
-/** "$1,200.00 · €300.00", or a zero amount in USD when empty. */
-export function formatMoneyByCurrency(money: MoneyByCurrency): string {
+/** One formatted amount per currency, or a zero amount in USD when empty. */
+export function formatMoneyByCurrency(money: MoneyByCurrency): string[] {
   const entries = (Object.entries(money) as Array<[Currency, number]>).filter(([, v]) => v > 0);
-  if (entries.length === 0) return formatCurrency(0, "USD");
-  return entries.map(([c, v]) => formatCurrency(v, c)).join(" · ");
+  if (entries.length === 0) return [formatCurrency(0, "USD")];
+  return entries.map(([c, v]) => formatCurrency(v, c));
 }

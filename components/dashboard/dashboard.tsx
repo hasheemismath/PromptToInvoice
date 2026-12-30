@@ -16,7 +16,7 @@ import { InvoiceTable } from "@/components/invoices/invoice-table";
 import { errorMessage } from "@/lib/api/client";
 import { useBusinessProfile } from "@/lib/hooks/use-business-profile";
 import { useInvoices } from "@/lib/hooks/use-invoices";
-import { formatMoneyByCurrency, summarizeInvoices } from "@/lib/invoices/stats";
+import { formatMoneyByCurrency, summarizeInvoices, type MoneyByCurrency } from "@/lib/invoices/stats";
 
 export function Dashboard() {
   const { data: invoices, error, isLoading, reload } = useInvoices();
@@ -77,21 +77,21 @@ export function Dashboard() {
             />
             <StatCard
               label="Paid"
-              value={formatMoneyByCurrency(stats.paid)}
+              value={<Amounts money={stats.paid} />}
               hint={`${stats.paidCount} invoice${stats.paidCount === 1 ? "" : "s"}`}
               icon={<CheckCircle2 />}
               tone="success"
             />
             <StatCard
               label="Outstanding"
-              value={formatMoneyByCurrency(stats.outstanding)}
+              value={<Amounts money={stats.outstanding} />}
               hint={`${stats.outstandingCount} unpaid or overdue`}
               icon={<Clock />}
               tone="warning"
             />
             <StatCard
               label="Overdue"
-              value={formatMoneyByCurrency(stats.overdue)}
+              value={<Amounts money={stats.overdue} />}
               hint={`${stats.overdueCount} invoice${stats.overdueCount === 1 ? "" : "s"}`}
               icon={<AlertTriangle />}
               tone="danger"
@@ -147,6 +147,15 @@ export function Dashboard() {
       <AiInvoiceModal open={aiOpen} onClose={() => setAiOpen(false)} />
     </div>
   );
+}
+
+/** Each currency on its own line. */
+function Amounts({ money }: { money: MoneyByCurrency }) {
+  return formatMoneyByCurrency(money).map((amount) => (
+    <span key={amount} className="block whitespace-nowrap">
+      {amount}
+    </span>
+  ));
 }
 
 interface QuickActionProps {
